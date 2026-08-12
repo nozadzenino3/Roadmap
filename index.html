@@ -1,0 +1,1285 @@
+<!DOCTYPE html>
+<html lang="ka" data-theme="light">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Epic Roadmap Business Manager</title>
+<style>
+  :root {
+    --ink: #1c1f26;
+    --paper: #f4f1ec;
+    --panel: #ffffff;
+    --panel-2: #faf8f5;
+    --panel-border: rgba(28, 31, 38, 0.12);
+    --accent: #f0491c;
+    --muted: #6b6f76;
+    --tbd: #a8a196;
+    --status-deployed: #2f9e8f;
+    --status-done: #5b8c3e;
+    --status-inprogress: #d98d2b;
+    --status-backlog: #7c8494;
+    --ok: #2f9e8f;
+    --warn: #d98d2b;
+    --over: #d24a3a;
+    --shadow: 0 1px 2px rgba(28,31,38,.06), 0 6px 16px rgba(28,31,38,.07);
+    --shadow-hover: 0 2px 4px rgba(28,31,38,.08), 0 12px 28px rgba(28,31,38,.13);
+    --brand-orange: #f0491c;
+    --brand-orange-deep: #c8360f;
+    --brand-cream: #fff3e8;
+    --brand-ink: #1c1f26;
+    --brand-muted: #6b6f76;
+    color-scheme: light;
+  }
+  :root[data-theme="dark"] {
+    --ink: #eef0f3; --paper: #0f1217; --panel: #191d24; --panel-2: #14181e;
+    --panel-border: rgba(255,255,255,.12); --accent: #ff7a4d; --muted: #9aa1ad; --tbd: #5a5449;
+    --status-deployed: #3db3a3; --status-done: #7fb356; --status-inprogress: #eba748; --status-backlog: #8f97a6;
+    --ok: #3db3a3; --warn: #eba748; --over: #ef6a58;
+    --shadow: 0 1px 2px rgba(0,0,0,.4), 0 6px 16px rgba(0,0,0,.35);
+    --shadow-hover: 0 2px 6px rgba(0,0,0,.5), 0 14px 30px rgba(0,0,0,.45);
+    color-scheme: dark;
+  }
+
+  * { box-sizing: border-box; }
+
+  body {
+    margin: 0;
+    background: var(--paper);
+    color: var(--ink);
+    font-family: -apple-system, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+    -webkit-font-smoothing: antialiased;
+  }
+  .heading-font {
+    font-family: Charcoal, "Avenir Next", "Segoe UI Semibold", "Segoe UI", system-ui, sans-serif;
+    font-weight: 800; letter-spacing: 0.01em;
+  }
+
+  /* ---------- header ---------- */
+  header.top {
+    position: sticky; top: 0; z-index: 60; overflow: hidden;
+    background: linear-gradient(160deg, var(--brand-orange) 0%, var(--brand-orange-deep) 100%);
+    padding: 18px clamp(16px, 4vw, 36px) 20px;
+    display: flex; flex-wrap: wrap; gap: 16px; align-items: flex-end; justify-content: space-between;
+  }
+  .header-ribbon { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; opacity: .45; }
+  .title-block { position: relative; }
+  .wordmark {
+    font-size: 11px; font-weight: 700; letter-spacing: .06em; text-transform: uppercase;
+    color: var(--brand-cream); opacity: .85; display: block; margin-bottom: 6px;
+  }
+  .title-block h1 {
+    margin: 0; font-size: clamp(19px, 2.6vw, 26px); text-transform: uppercase;
+    line-height: 1.1; color: var(--brand-cream);
+  }
+  .title-block p {
+    margin: 6px 0 0; color: color-mix(in srgb, var(--brand-cream) 80%, transparent);
+    font-size: 12.5px; max-width: 66ch;
+  }
+
+  .legend { position: relative; display: flex; gap: 6px; flex-wrap: wrap; align-items: center; }
+  .legend button {
+    display: flex; align-items: center; gap: 6px;
+    padding: 5px 11px 5px 8px; border-radius: 999px;
+    border: 1px solid transparent; background: var(--brand-cream); color: var(--brand-ink);
+    font-size: 12px; cursor: pointer; transition: opacity .15s ease, transform .1s ease;
+    box-shadow: 0 2px 6px rgba(0,0,0,.15);
+  }
+  .legend button:hover { transform: translateY(-1px); }
+  .legend button.off { opacity: .42; }
+  .legend .swatch { width: 9px; height: 9px; border-radius: 3px; flex: none; }
+  .legend .count { color: var(--brand-muted); font-variant-numeric: tabular-nums; font-weight: 700; }
+
+  /* ---------- toolbar ---------- */
+  .toolbar {
+    position: sticky; top: 0; z-index: 50;
+    background: color-mix(in srgb, var(--paper) 92%, transparent);
+    backdrop-filter: blur(6px);
+    padding: 10px clamp(16px, 4vw, 36px);
+    border-bottom: 1px solid var(--panel-border);
+    display: flex; align-items: center; gap: 8px; flex-wrap: wrap;
+    font-size: 12px; color: var(--muted);
+  }
+  .toolbar .btn {
+    border: 1px solid var(--panel-border); background: var(--panel); color: var(--ink);
+    font: inherit; padding: 5px 11px; border-radius: 8px; cursor: pointer;
+  }
+  .toolbar .btn:hover { border-color: var(--accent); }
+  .toolbar .btn.primary-toggle { background: var(--accent); border-color: var(--accent); color: #fff9f4; font-weight: 700; }
+  .toolbar .btn.on { border-color: var(--accent); color: var(--accent); font-weight: 700; }
+  .toolbar .spacer { flex: 1 1 auto; }
+  #syncState { font-variant-numeric: tabular-nums; }
+  #syncState.err { color: var(--over); }
+  body:not(.mode-edit) .edit-only { display: none !important; }
+  #storageNotice { flex-basis: 100%; color: var(--over); font-size: 11.5px; }
+
+  /* ---------- sprint board ---------- */
+  .board-wrap { overflow-x: auto; padding: 18px clamp(16px, 4vw, 36px) 26px; }
+  .board { display: flex; align-items: flex-start; gap: 14px; min-width: min-content; }
+
+  .qband {
+    display: flex; flex-direction: column; gap: 8px; flex: none;
+    padding-right: 14px; border-right: 2px dashed var(--panel-border);
+  }
+  .qband:last-child { border-right: none; padding-right: 0; }
+  .qband > .qlabel {
+    font-size: 11px; font-weight: 800; letter-spacing: .1em; text-transform: uppercase;
+    color: var(--muted); padding-left: 2px;
+  }
+  .qband > .qcols { display: flex; align-items: flex-start; gap: 14px; }
+
+  .col { flex: none; width: 272px; display: flex; flex-direction: column; gap: 10px; }
+  .col-head {
+    position: sticky; top: 0;
+    border-radius: 10px; padding: 9px 11px;
+    background: var(--panel-2); border: 1px solid var(--panel-border);
+  }
+  .col.now .col-head { border-color: var(--accent); box-shadow: inset 0 0 0 1px var(--accent); }
+  .col.tbd .col-head { border-style: dashed; }
+  .col-head .ch-top { display: flex; align-items: center; gap: 6px; }
+  .col-head .code { font-size: 13.5px; font-weight: 800; letter-spacing: .02em; }
+  .col-head .n {
+    margin-left: auto; font-size: 11px; font-weight: 800; color: var(--muted);
+    background: color-mix(in srgb, var(--ink) 8%, transparent); padding: 1px 7px; border-radius: 999px;
+  }
+  .col-head .range { font-size: 11px; color: var(--muted); margin-top: 2px; font-variant-numeric: tabular-nums; }
+  .col-head .now-pill {
+    font-size: 9px; font-weight: 800; text-transform: uppercase; letter-spacing: .04em;
+    color: #fff9f4; background: var(--accent); padding: 1px 6px; border-radius: 999px;
+  }
+  .col-head .proj { font-size: 10px; color: var(--muted); cursor: help; }
+  .col-body { display: flex; flex-direction: column; gap: 10px; min-height: 8px; }
+  .col-empty {
+    border: 1px dashed var(--panel-border); border-radius: 10px; padding: 12px 11px;
+    font-size: 11.5px; color: var(--muted); font-style: italic; text-align: center;
+  }
+
+  /* ---------- epic card ---------- */
+  .card {
+    background: var(--panel); border: 1px solid var(--panel-border); border-left: 3px solid var(--muted);
+    border-radius: 10px; box-shadow: var(--shadow); padding: 11px 12px;
+    transition: box-shadow .12s ease, transform .12s ease;
+  }
+  .card:hover { box-shadow: var(--shadow-hover); transform: translateY(-1px); }
+  .card[data-status="Deployed"] { border-left-color: var(--status-deployed); }
+  .card[data-status="Done"] { border-left-color: var(--status-done); }
+  .card[data-status="In Progress"] { border-left-color: var(--status-inprogress); }
+  .card[data-status="Backlog"] { border-left-color: var(--status-backlog); }
+
+  .top-row {
+    display: flex; align-items: center; gap: 6px;
+    font-size: 10.5px; color: var(--muted); font-weight: 700;
+    text-transform: uppercase; letter-spacing: .03em; margin-bottom: 4px;
+  }
+  .top-row .key-label { flex: 1 1 auto; }
+  .top-row .st {
+    font-size: 9px; font-weight: 800; padding: 1px 6px; border-radius: 999px; letter-spacing: .02em;
+  }
+  .icon-btn {
+    border: none; background: none; color: var(--muted); cursor: pointer;
+    font-size: 12px; padding: 1px 3px; border-radius: 5px; line-height: 1; flex: none; text-decoration: none;
+  }
+  .icon-btn:hover { color: var(--accent); background: color-mix(in srgb, var(--accent) 12%, transparent); }
+  .card h4 { margin: 0 0 5px; font-size: 13.5px; line-height: 1.35; font-weight: 700; }
+  .card .comment {
+    margin: 6px 0 0; padding-top: 6px; border-top: 1px dashed var(--panel-border);
+    font-size: 11.5px; font-style: italic; color: var(--muted); line-height: 1.4;
+  }
+
+  .rel-row {
+    display: flex; align-items: center; gap: 5px; flex-wrap: wrap;
+    font-size: 10.5px; color: var(--muted); font-weight: 700; text-transform: uppercase; letter-spacing: .02em;
+  }
+  .rel-row .static-date {
+    font-size: 12px; font-weight: 600; text-transform: none; letter-spacing: normal;
+    color: var(--ink); font-variant-numeric: tabular-nums;
+  }
+  .rel-row select.rel-sprint {
+    font: inherit; font-size: 11.5px; font-weight: 600; text-transform: none; letter-spacing: normal;
+    color: var(--ink); background: var(--panel-2); border: 1px solid var(--panel-border);
+    border-radius: 6px; padding: 3px 5px; cursor: pointer; max-width: 170px;
+  }
+  .rel-row select.rel-sprint:hover, .rel-row select.rel-sprint:focus { border-color: var(--accent); outline: none; }
+  .rel-src {
+    font-size: 8.5px; font-weight: 800; line-height: 1; padding: 2px 4px; border-radius: 4px;
+    background: color-mix(in srgb, var(--ok) 20%, transparent); color: var(--ok); cursor: help;
+    text-transform: none; letter-spacing: 0;
+  }
+  .rel-src.alt { background: color-mix(in srgb, var(--ink) 10%, transparent); color: var(--muted); }
+  .rel-warn { font-size: 11px; color: var(--over); cursor: help; }
+
+  /* ITV metrics */
+  .itv { margin-top: 8px; padding-top: 7px; border-top: 1px dashed var(--panel-border); font-size: 11px; color: var(--muted); }
+  .itv .itv-head {
+    display: flex; align-items: center; gap: 5px;
+    font-size: 10px; font-weight: 800; text-transform: uppercase; letter-spacing: .04em; margin-bottom: 5px;
+  }
+  .itv .itv-head a { color: var(--accent); text-decoration: none; font-weight: 800; }
+  .itv .itv-head a:hover { text-decoration: underline; }
+  .metrics { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 4px; }
+  .metric { background: color-mix(in srgb, var(--ink) 5%, transparent); border-radius: 7px; padding: 4px 5px; text-align: center; }
+  .metric .m-lbl { display: block; font-size: 8.5px; font-weight: 800; text-transform: uppercase; letter-spacing: .03em; opacity: .8; }
+  .metric .m-val { display: block; font-size: 14px; font-weight: 800; color: var(--ink); font-variant-numeric: tabular-nums; line-height: 1.25; }
+  .metric.actual.ok .m-val { color: var(--ok); }
+  .metric.actual.warn .m-val { color: var(--warn); }
+  .metric.actual.over .m-val { color: var(--over); }
+  .sprint-list { margin-top: 5px; font-size: 10px; line-height: 1.4; opacity: .85; }
+  .no-itv { font-size: 10.5px; font-style: italic; }
+
+  /* child issues */
+  .issues { margin-top: 7px; padding-top: 7px; border-top: 1px dashed var(--panel-border); font-size: 11px; }
+  .issues > summary {
+    cursor: pointer; list-style: none; display: flex; align-items: center; gap: 6px;
+    font-size: 10px; font-weight: 800; text-transform: uppercase; letter-spacing: .03em; color: var(--muted);
+  }
+  .issues > summary::-webkit-details-marker { display: none; }
+  .issues > summary::before { content: "▸"; font-size: 9px; }
+  .issues[open] > summary::before { content: "▾"; }
+  .type-chips { display: flex; gap: 3px; flex-wrap: wrap; margin-left: auto; }
+  .chip {
+    font-size: 8.5px; font-weight: 800; padding: 1px 5px; border-radius: 999px;
+    background: color-mix(in srgb, var(--ink) 9%, transparent); color: var(--muted); letter-spacing: .02em;
+  }
+  .chip.bug { background: color-mix(in srgb, var(--over) 18%, transparent); color: var(--over); }
+  ul.issue-list { list-style: none; margin: 7px 0 0; padding: 0; display: flex; flex-direction: column; gap: 7px; max-height: 260px; overflow: auto; }
+  ul.issue-list li { display: block; line-height: 1.35; }
+  ul.issue-list .i-head { display: flex; gap: 5px; align-items: center; flex-wrap: wrap; }
+  ul.issue-list .i-dot { width: 6px; height: 6px; border-radius: 50%; flex: none; }
+  ul.issue-list a { color: var(--accent); text-decoration: none; font-weight: 700; font-variant-numeric: tabular-nums; flex: none; }
+  ul.issue-list a:hover { text-decoration: underline; }
+  ul.issue-list .i-type { font-size: 8.5px; font-weight: 800; text-transform: uppercase; color: var(--muted); flex: none; }
+  ul.issue-list .i-status { font-size: 8.5px; font-weight: 800; text-transform: uppercase; letter-spacing: .02em; padding: 1px 5px; border-radius: 999px; flex: none; white-space: nowrap; }
+  ul.issue-list .i-pts { font-size: 8.5px; font-weight: 800; color: var(--muted); flex: none; }
+  ul.issue-list .i-sum { display: block; margin-left: 11px; color: var(--ink); opacity: .85; font-size: 10.5px; }
+  ul.issue-list .i-sub { margin-left: 12px; opacity: .92; }
+  .issues .empty { margin-top: 6px; font-style: italic; color: var(--muted); font-size: 10.5px; }
+
+  /* inline edit form */
+  .edit-form { display: none; flex-direction: column; gap: 8px; margin-top: 8px; }
+  .edit-form.open { display: flex; }
+  .card.editing .card-body { display: none; }
+  .edit-form label { display: flex; flex-direction: column; gap: 3px; font-size: 10.5px; color: var(--muted); font-weight: 700; text-transform: uppercase; letter-spacing: .02em; }
+  .edit-form textarea {
+    font: inherit; font-size: 12.5px; color: var(--ink); background: var(--panel-2);
+    border: 1px solid var(--panel-border); border-radius: 7px; padding: 6px 8px;
+    text-transform: none; letter-spacing: normal; font-weight: 400; resize: vertical; min-height: 44px;
+  }
+  .edit-actions { display: flex; gap: 6px; flex-wrap: wrap; }
+  .edit-actions button {
+    font: inherit; font-size: 11.5px; font-weight: 700; padding: 5px 10px;
+    border-radius: 8px; border: 1px solid var(--panel-border); background: var(--panel); color: var(--ink); cursor: pointer;
+  }
+  .edit-actions button.save { background: var(--accent); border-color: var(--accent); color: #fff9f4; }
+  .edit-actions button:hover { opacity: .85; }
+
+  /* ---------- sections ---------- */
+  section.block { max-width: 1240px; margin: 0 auto 46px; padding: 0 clamp(16px, 4vw, 36px); }
+  section.block h2 {
+    font-size: 12px; text-transform: uppercase; letter-spacing: .06em;
+    color: var(--muted); margin: 0 0 12px; display: flex; align-items: center; gap: 8px;
+  }
+  table.sync {
+    width: 100%; border-collapse: collapse; background: var(--panel);
+    border: 1px solid var(--panel-border); border-radius: 10px; overflow: hidden; font-size: 12.5px;
+  }
+  table.sync th, table.sync td { padding: 8px 10px; text-align: left; border-bottom: 1px solid var(--panel-border); }
+  table.sync th { font-size: 10px; text-transform: uppercase; letter-spacing: .04em; color: var(--muted); background: var(--panel-2); }
+  table.sync td.num { text-align: center; font-variant-numeric: tabular-nums; font-weight: 700; }
+  table.sync tr:last-child td { border-bottom: none; }
+  table.sync a { color: var(--accent); text-decoration: none; }
+  .pill { display: inline-block; padding: 1px 7px; border-radius: 999px; font-size: 10.5px; font-weight: 800; }
+  .pill.ok { background: color-mix(in srgb, var(--ok) 18%, transparent); color: var(--ok); }
+  .pill.warn { background: color-mix(in srgb, var(--warn) 20%, transparent); color: var(--warn); }
+  .pill.over { background: color-mix(in srgb, var(--over) 18%, transparent); color: var(--over); }
+  .pill.none { background: color-mix(in srgb, var(--ink) 8%, transparent); color: var(--muted); }
+
+  .modal-backdrop { position: fixed; inset: 0; background: rgba(10,10,10,.45); display: none; align-items: center; justify-content: center; z-index: 100; padding: 20px; }
+  .modal-backdrop.open { display: flex; }
+  .modal { background: var(--panel); border-radius: 12px; padding: 18px; width: min(560px, 100%); box-shadow: var(--shadow-hover); max-height: 80vh; display: flex; flex-direction: column; gap: 10px; }
+  .modal h3 { margin: 0; font-size: 15px; }
+  .modal p { margin: 0; font-size: 12.5px; color: var(--muted); }
+  .modal textarea { flex: 1; min-height: 220px; font: 12px/1.5 ui-monospace, Menlo, monospace; border: 1px solid var(--panel-border); border-radius: 8px; padding: 10px; background: var(--panel-2); color: var(--ink); }
+  .modal .modal-actions { display: flex; justify-content: flex-end; gap: 8px; }
+  .modal .modal-actions button { font: inherit; font-size: 12.5px; font-weight: 700; padding: 6px 14px; border-radius: 8px; border: 1px solid var(--panel-border); background: var(--panel-2); color: var(--ink); cursor: pointer; }
+  .modal .modal-actions button.primary { background: var(--accent); border-color: var(--accent); color: #fff9f4; }
+
+  footer.credit { text-align: center; color: var(--muted); font-size: 11.5px; padding: 16px 20px 36px; }
+</style>
+</head>
+<body>
+
+<header class="top">
+  <svg class="header-ribbon" id="headerRibbon" preserveAspectRatio="none"></svg>
+  <div class="title-block">
+    <span class="wordmark">საქართველოს ბანკი · Business Manager</span>
+    <h1 class="heading-font">Roadmap — Q3 &amp; Q4 2026</h1>
+    <p id="modeHint">ეპიკები release სპრინტების მიხედვით — ITV focus, გეგმიური და რეალურად დახარჯული სპრინტები.</p>
+  </div>
+  <div class="legend" id="legend"></div>
+</header>
+
+<div class="toolbar">
+  <button class="btn primary-toggle" id="modeToggle" type="button">Switch to edit mode</button>
+  <button class="btn" id="emptyToggle" type="button">ცარიელი სპრინტები</button>
+  <button class="btn" id="syncBtn" type="button">Sync from Jira</button>
+  <span id="syncState">…</span>
+  <span class="spacer"></span>
+  <button class="btn edit-only" id="exportBtn" type="button">Copy data as JSON</button>
+  <button class="btn edit-only" id="resetBtn" type="button">Reset all edits</button>
+  <span id="storageNotice" style="display:none"></span>
+</div>
+
+<div class="board-wrap" id="boardWrap">
+  <div class="board" id="board"></div>
+</div>
+
+<section class="block">
+  <h2>მომავალი სპრინტი — <span id="nextSprintName">…</span></h2>
+  <table class="sync">
+    <thead>
+      <tr>
+        <th>Issue</th><th>Type</th><th>Status</th>
+        <th style="text-align:center">SP</th><th>Epic</th><th>Assignee</th>
+      </tr>
+    </thead>
+    <tbody id="nextSprintBody"></tbody>
+  </table>
+</section>
+
+<section class="block">
+  <h2>ITV focus vs. sprints — ყველა ეპიკი</h2>
+  <table class="sync">
+    <thead>
+      <tr>
+        <th>Epic</th><th>ITV idea</th>
+        <th style="text-align:center">Release sprint</th>
+        <th style="text-align:center">Actual Focus&nbsp;%</th>
+        <th style="text-align:center">Initial Duration</th>
+        <th style="text-align:center">დახარჯული სპრინტი</th>
+        <th>სპრინტები</th><th>Issues</th>
+        <th style="text-align:center">Δ</th>
+      </tr>
+    </thead>
+    <tbody id="summaryBody"></tbody>
+  </table>
+</section>
+
+<footer class="credit">Data: Jira ADMBM (board 77) + ITV · bogadm.atlassian.net · Release Sprint <code>customfield_10057</code> · Actual Focus <code>customfield_10305</code> · Initial Duration <code>customfield_10490</code></footer>
+
+<div class="modal-backdrop" id="modalBackdrop">
+  <div class="modal">
+    <h3>Roadmap data (JSON)</h3>
+    <p>Select all and copy — paste it back to Claude to bake these edits into the shared version.</p>
+    <textarea id="modalTextarea" readonly></textarea>
+    <div class="modal-actions">
+      <button id="modalCopy" type="button">Copy</button>
+      <button id="modalClose" class="primary" type="button">Close</button>
+    </div>
+  </div>
+</div>
+
+<script>
+(function () {
+  // "today" follows the real calendar of whoever opens the file
+  const TODAY = (function () {
+    const d = new Date();
+    const p = n => String(n).padStart(2, "0");
+    return d.getFullYear() + "-" + p(d.getMonth() + 1) + "-" + p(d.getDate());
+  })();
+  const STORAGE_KEY = "q3-roadmap-overrides-v1";
+  const MODE_KEY = "q3-roadmap-mode-v1";
+  const EMPTY_KEY = "q3-roadmap-showempty-v1";
+  const JIRA_BASE = "https://bogadm.atlassian.net/browse/";
+  const CLOUD_ID = "c94a27f6-e549-4536-91dc-52842e93912d";
+  const F_SPRINT = "customfield_10020";
+  const F_POINTS = "customfield_10033";
+  const F_REL_SPRINT = "customfield_10057";   // Release Sprint (option: "Sprint 5")
+  const F_QUARTER = "customfield_10059";      // Quarter (option: "2026 Q3")
+  const F_ACTUAL_FOCUS = "customfield_10305";
+  const F_INIT_DURATION = "customfield_10490";
+
+  const STATUS_META = {
+    "Deployed":    { color: "var(--status-deployed)",   label: "Deployed" },
+    "Done":        { color: "var(--status-done)",       label: "Done" },
+    "In Progress": { color: "var(--status-inprogress)", label: "In Progress" },
+    "Backlog":     { color: "var(--status-backlog)",    label: "Backlog" }
+  };
+
+  /* ADMBM board 77 sprint calendar. Q3 S1-S4 exist in Jira; later ones follow the observed
+     2-week cadence (each sprint ends on a Monday) until the squad creates them. */
+  const SPRINTS = [
+    { q: "Q3", n: 1, start: "2026-06-29", end: "2026-07-13", real: true },
+    { q: "Q3", n: 2, start: "2026-07-13", end: "2026-07-27", real: true },
+    { q: "Q3", n: 3, start: "2026-07-27", end: "2026-08-10", real: true },
+    { q: "Q3", n: 4, start: "2026-08-10", end: "2026-08-24", real: true },
+    { q: "Q3", n: 5, start: "2026-08-24", end: "2026-09-07", real: true },
+    { q: "Q3", n: 6, start: "2026-09-07", end: "2026-09-21", real: false },
+    { q: "Q3", n: 7, start: "2026-09-21", end: "2026-10-05", real: false },
+    { q: "Q4", n: 1, start: "2026-10-05", end: "2026-10-19", real: false },
+    { q: "Q4", n: 2, start: "2026-10-19", end: "2026-11-02", real: false },
+    { q: "Q4", n: 3, start: "2026-11-02", end: "2026-11-16", real: false },
+    { q: "Q4", n: 4, start: "2026-11-16", end: "2026-11-30", real: false },
+    { q: "Q4", n: 5, start: "2026-11-30", end: "2026-12-14", real: false },
+    { q: "Q4", n: 6, start: "2026-12-14", end: "2026-12-28", real: false }
+  ];
+  SPRINTS.forEach((s, i) => {
+    s.i = i;
+    s.code = s.q + " S" + s.n;
+    s.name = "ADMBM- 2026 " + s.q + " Sprint " + s.n;
+  });
+  function sprintByName(name) {
+    if (!name) return null;
+    const exact = SPRINTS.find(s => s.name === name);
+    if (exact) return exact;
+    const m = /Q(\d)\s*Sprint\s*(\d+)/.exec(String(name));
+    return m ? (SPRINTS.find(s => s.q === "Q" + m[1] && s.n === parseInt(m[2], 10)) || null) : null;
+  }
+  function sprintByCode(code) { return SPRINTS.find(s => s.code === code) || null; }
+  function sprintByIndex(i) { return SPRINTS[i] || null; }
+  function sprintForDate(iso) {
+    if (!iso) return null;
+    return SPRINTS.find(s => iso > s.start && iso <= s.end)
+      || (iso <= SPRINTS[0].end ? SPRINTS[0] : SPRINTS[SPRINTS.length - 1]);
+  }
+  const CURRENT = sprintForDate(TODAY);
+
+  function relSprintOf(e) { return sprintByName(e.relSprint); }
+  function relDate(e) { const s = relSprintOf(e); return s ? s.end : e.date; }
+
+  /* Next sprint = the ADMBM sprint whose state is "future" with the earliest start date.
+     Baked snapshot (Jira, 12 Aug 2026); refreshed live in the Cowork artifact. */
+  const NEXT = {
+    name: "ADMBM- 2026 Q3 Sprint 5",
+    start: "2026-08-24",
+    end: "2026-09-07",
+    issues: [
+      { key: "ADMBM-3815", type: "Story", status: "Backlog", cat: "new", points: null, epic: null, assignee: null, summary: "Notification texts" },
+      { key: "ADMBM-3933", type: "Story", status: "Backlog", cat: "new", points: null, epic: null, assignee: null, summary: "საკომისიოს ქეფები" }
+    ]
+  };
+
+  /* Baked snapshot of each epic's child issues so the plain HTML file shows the list too.
+     Row layout: [key suffix, type, status, statusCategory, story points, parent story, summary]
+     Statuses refreshed 12 Aug 2026; the issue LIST itself is from 3 Aug — the 09:00 scheduled
+     refresh rebuilds it in full. In the Cowork artifact this is replaced by live data. */
+  function X(rows) {
+    return rows.map(r => ({
+      key: "ADMBM-" + r[0], type: r[1], status: r[2], cat: r[3],
+      points: r[4], of: r[5] ? "ADMBM-" + r[5] : null, sub: !!r[5], summary: r[6]
+    }));
+  }
+  const ISSUES = {
+    "ADMBM-3792": X([
+      ["3858", "Story", "Ready for Testing", "indeterminate", 3, null, "არაფინანსურ მეილზე ნოტიფიკაცია"],
+      ["3910", "Sub-task", "Backlog", "new", null, "3858", "BE — notification სერვისის გამდიდრება დამატებითი პარამეტრით"]
+    ]),
+    "ADMBM-3793": X([
+      ["3796", "Story", "Deployed", "done", 8, null, "student and school card გაერთიანებული ოფერი"],
+      ["3817", "Defect", "Done", "done", null, "3796", "დრაფტიდან ორივე ოფერს student scool გააქტიურების პრობლემა"],
+      ["3818", "Defect", "Done", "done", null, "3796", "DISCOUNT ბენეფიტ ტიპზე არ მთავაზობს მეორე ოფერის შექმნას"],
+      ["3823", "Defect", "Done", "done", null, "3796", "დაფინანსებული ან თანადაფინანსებული ვანქლიქის დროს არ უნდა იყოს ორი საბმიტი"],
+      ["3827", "Defect", "Done", "done", null, "3796", "4-ჯერ დამასაბმითებინა"]
+    ]),
+    "ADMBM-3795": X([
+      ["3842", "Story", "In Progress", "indeterminate", 8, null, "შეთავაზების ანალიტიკა / Drill downs"],
+      ["3843", "Story", "Testing", "indeterminate", 13, null, "იმფრეშენების ჩარტის რედიზაინი"],
+      ["3905", "Sub-task", "Testing", "indeterminate", null, "3843", "[FE] charts"],
+      ["3914", "Defect", "Ready for Testing", "indeterminate", null, "3843", "სერვისს არ მოყვება აგრეგირებული ჩანაწერი CTR-სთვის"],
+      ["3916", "Defect", "To Do", "new", null, "3843", "ჩარტში მაუსით გადასქროლვისას ირევა ყველაფერი"],
+      ["3875", "Design", "Done", "done", null, null, "Offer Analytics"],
+      ["3893", "Story", "Backlog", "new", 8, null, "შეთავაზების ანალიტიკა [BE]"],
+      ["3896", "Story", "In Progress", "indeterminate", 3, null, "offer analytic page / general changes"],
+      ["3898", "Story", "Backlog", "new", 3, null, "offer analytics data on prod"]
+    ]),
+    "ADMBM-3800": X([
+      ["3881", "Story", "Done", "done", 5, null, "Cmaas to AWS [BE]"]
+    ]),
+    "ADMBM-3802": X([
+      ["3862", "Story", "Deployed", "done", 3, null, "Fake sandbox environment"],
+      ["3895", "Story", "Done", "done", 2, null, "Cookies changes"]
+    ]),
+    "ADMBM-3908": X([
+      ["3860", "Story", "Deployed", "done", 3, null, "ტექსტის ველი დადიზეიბლება"],
+      ["3883", "Story", "Ready for Testing", "indeterminate", 5, null, "Gemini Text improvement"],
+      ["3885", "Sub-task", "Ready for Testing", "indeterminate", null, "3883", "Repeatable Type in Gemini text generator"],
+      ["3886", "Sub-task", "Done", "done", null, "3883", "PLUS უნდა ეწეროს სულ დიდი ასოებით"],
+      ["3889", "Sub-task", "Done", "done", null, "3883", "AMEX-ს უნდა მოჰყვებოდეს საკრედიტო ბარათი ტექსტში"],
+      ["3891", "Sub-task", "Ready for Testing", "indeterminate", null, "3883", "შეზღუდვები"],
+      ["3892", "Sub-task", "Ready for Testing", "indeterminate", null, "3883", "გადახდის მეთოდები"],
+      ["3907", "Story", "Backlog", "new", null, null, "white list companies"]
+    ]),
+    "ADMBM-3791": X([
+      ["3776", "Story", "Deployed", "done", 3, null, "New one clicks commission / commission cap"],
+      ["3809", "Defect", "Done", "done", null, "3776", "თანადაფინანსებული ოფერის საკომისიოს კალკულაცია"],
+      ["3783", "Story", "Deployed", "done", 13, null, "One click offer mapping for M4b"],
+      ["3854", "Defect", "Done", "done", null, "3783", "არა სტატიკურ თარიღებზე ცვლილება არ არის შესაძლებელი"],
+      ["3855", "Defect", "Done", "done", null, "3783", "როცა თარიღები არ არის მითითებული მაინც არ არის შესაძლებელი ცვლილება"],
+      ["3785", "Story", "Done", "done", 8, null, "Template automatisation from ads manager"],
+      ["3798", "Story", "Done", "done", 8, null, "b2b one clicks"],
+      ["3831", "Defect", "Done", "done", null, "3798", "საკომისიოს პროცენტს არასწორად ითვლის"],
+      ["3832", "Defect", "Done", "done", null, "3798", "ლიდების რეგისტრაცია B2B ვანქლიქზე"],
+      ["3835", "Defect", "Done", "done", null, "3798", "არამერჩანტულ ვანქლიქზე მაინც მერჩანტულია მონიშნული"],
+      ["3838", "Defect", "Done", "done", null, "3798", "დაფიქსულ დეითებს არ ითვალისწინებს"],
+      ["3814", "Story", "In Progress", "indeterminate", 13, null, "Smart one click offers"],
+      ["3849", "Sub-task", "Ready for Testing", "indeterminate", null, "3814", "ცხრილების გამზადება ტემპლეტების შესაქმნელად"],
+      ["3850", "Sub-task", "In Progress", "indeterminate", null, "3814", "ტემპლეიტების შესაქმნელი ჯობი"],
+      ["3852", "Sub-task", "Backlog", "new", null, "3814", "ლისტის სერვისის გამდიდრება ოფერს ჰაბიდან მოსული შექმნის მიზეზით"],
+      ["3836", "Story", "Done", "done", 1, null, "B2B ვანქლიქზე ლიდების დეფოლტად ჩართვა და საკონტაქტო ნომრის სავალდებულოობის მოხსნა"],
+      ["3848", "Story", "Done", "done", 8, null, "Smart one click data logics"],
+      ["3851", "Story", "Done", "done", 5, null, "Smart one click jobs"],
+      ["3897", "Story", "Backlog", "new", 3, null, "smart 1 clicks data on prod"]
+    ])
+  };
+
+  // Q3-Q4 2026 epics. Jira is the source of truth; values below are the last baked snapshot.
+  const EPICS = [
+    { key: "ADMBM-3792", title: "Jira service desk საკონტაქტო მეილის მითითების შესაძლებლობა", status: "In Progress", date: "2026-08-24", comment: null,
+      itv: "ITV-10314", focus: 30, plan: 1, spent: 1, sprints: ["ADMBM- 2026 Q3 Sprint 4"] },
+    { key: "ADMBM-3802", title: "New colors and fonts", status: "Deployed", date: "2026-08-10", comment: null,
+      itv: "ITV-11426", focus: 20, plan: 1, spent: 1, sprints: ["ADMBM- 2026 Q3 Sprint 3"] },
+    { key: "ADMBM-3791", title: "Smart one click offers II phase — პერსონალიზებული ავტო-გენერაცია", status: "In Progress", date: "2026-08-24", comment: null,
+      itv: "ITV-9250", focus: 50, plan: 2.5, spent: 4,
+      sprints: ["ADMBM- 2026 Q2 Sprint 6", "ADMBM- 2026 Q3 Sprint 1", "ADMBM- 2026 Q3 Sprint 2", "ADMBM- 2026 Q3 Sprint 3"] },
+    { key: "ADMBM-3790", title: "Push in m4b", status: "Backlog", date: "2026-08-24", comment: null,
+      itv: "ITV-9126", focus: 30, plan: 1, spent: 0, sprints: [] },
+    { key: "ADMBM-3795", title: "Offer analytics", status: "In Progress", date: "2026-09-07", comment: null,
+      itv: "ITV-11517", focus: 50, plan: 2, spent: 2, sprints: ["ADMBM- 2026 Q3 Sprint 2", "ADMBM- 2026 Q3 Sprint 3"] },
+    { key: "ADMBM-3908", title: "1 click approved offers", status: "In Progress", date: "2026-08-24", comment: "Offer auto approval — white list, green checkmark",
+      itv: "ITV-9252", focus: 50, plan: 2, spent: 2, sprints: ["ADMBM- 2026 Q3 Sprint 3", "ADMBM- 2026 Q3 Sprint 4"] },
+    { key: "ADMBM-3800", title: "Cmaas migration to AWS", status: "In Progress", date: "2026-08-10", comment: null,
+      itv: "ITV-10137", focus: 20, plan: 2, spent: 2, sprints: ["ADMBM- 2026 Q3 Sprint 2", "ADMBM- 2026 Q3 Sprint 3"] },
+    { key: "ADMBM-3853", title: "All cards Offer RFD", status: "Backlog", date: null, comment: null,
+      itv: "ITV-10645", focus: null, plan: null, spent: 0, sprints: [] },
+    { key: "ADMBM-3793", title: "Student and School offering — simultaneous registration", status: "Deployed", date: "2026-07-13", comment: null,
+      itv: "ITV-10644", focus: 50, plan: 1, spent: 1, sprints: ["ADMBM- 2026 Q3 Sprint 1"] },
+    { key: "ADMBM-3801", title: "Ads manager V2", status: "Backlog", date: null, comment: "Q4 2026",
+      itv: "ITV-10918", focus: 30, plan: 1, spent: 0, sprints: [] },
+    { key: null, title: "New dashboard", status: "Backlog", date: null, comment: "Added manually — not yet in Jira",
+      itv: null, focus: null, plan: null, spent: null, sprints: [] }
+  ];
+
+  /* Jira's own "Release Sprint" field (customfield_10057) is the source of truth. Its option is a
+     bare sprint number, combined with the epic's Quarter (customfield_10059) → e.g. "Q3 S5".
+     Where it is empty we fall back to Due date, then to the stories' last sprint. */
+  const RELEASE_SPRINT = {
+    "ADMBM-3790": "Q3 S5", "ADMBM-3792": "Q3 S4", "ADMBM-3795": "Q3 S5",
+    "ADMBM-3800": "Q3 S7", "ADMBM-3853": "Q3 S6",
+    "ADMBM-3791": "Q3 S4", "ADMBM-3793": "Q3 S1", "ADMBM-3802": "Q3 S3", "ADMBM-3908": "Q3 S4",
+    "ADMBM-3801": null
+  };
+  const RELEASE_SRC = {
+    "ADMBM-3790": "jira", "ADMBM-3792": "jira", "ADMBM-3795": "jira",
+    "ADMBM-3800": "jira", "ADMBM-3853": "jira",
+    "ADMBM-3791": "duedate", "ADMBM-3793": "duedate", "ADMBM-3802": "duedate", "ADMBM-3908": "duedate"
+  };
+  const RELEASE_CONFLICT = {
+    "ADMBM-3790": "Release Sprint = Q3 S5, თუმცა Due date 24 აგვ → Q3 S4",
+    "ADMBM-3800": "Release Sprint = Q3 S7, თუმცა Due date 10 აგვ → Q3 S3"
+  };
+
+  EPICS.forEach((e, i) => {
+    e.id = e.key || ("manual-" + i);
+    const s = e.key ? sprintByCode(RELEASE_SPRINT[e.key]) : null;
+    e.relSprint = s ? s.name : null;
+    e.relSrc = e.key ? (RELEASE_SRC[e.key] || null) : null;
+    e.relConflict = e.key ? (RELEASE_CONFLICT[e.key] || null) : null;
+    e.issues = (e.key && ISSUES[e.key]) ? ISSUES[e.key] : [];
+    e.issuesLoaded = !!e.key;
+  });
+
+  // ---- local overrides (release sprint + comment, per browser) ----
+  let storageOK = true;
+  function loadOverrides() {
+    try { const raw = localStorage.getItem(STORAGE_KEY); return raw ? JSON.parse(raw) : {}; }
+    catch (err) { return {}; }
+  }
+  function saveOverrides(o) {
+    try {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(o));
+      if (localStorage.getItem(STORAGE_KEY) === null) throw new Error("write ignored");
+      storageOK = true;
+    } catch (err) { storageOK = false; }
+    updateStorageNotice();
+  }
+  function updateStorageNotice() {
+    const n = document.getElementById("storageNotice");
+    if (!n) return;
+    n.style.display = storageOK ? "none" : "";
+    n.textContent = "⚠ ცვლილება მხოლოდ ამ ჩანართში შემოინახება (ბრაუზერი storage-ს ბლოკავს — ფაილი file:// მისამართიდანაა გახსნილი). მუდმივად შესანახად შეცვალე ჯირაში ან გამოიყენე „Copy data as JSON“.";
+  }
+  const overrides = loadOverrides();
+  EPICS.forEach(e => {
+    const o = overrides[e.id];
+    if (o) {
+      e.date = o.date ?? e.date;
+      e.comment = o.comment ?? e.comment;
+      if (o.relSprint !== undefined && o.relSprint !== null) { e.relSprint = o.relSprint; e.relSrc = "manual"; e.relConflict = null; }
+    }
+  });
+
+  let mode = "view";
+  try { mode = localStorage.getItem(MODE_KEY) || "view"; } catch (err) {}
+  let showEmpty = false;
+  try { showEmpty = localStorage.getItem(EMPTY_KEY) === "1"; } catch (err) {}
+
+  const activeStatuses = new Set(Object.keys(STATUS_META));
+
+  // ---- helpers ----
+  function dayNum(iso) { return Math.floor(Date.parse(iso + "T00:00:00Z") / 86400000); }
+  function fmtDate(iso) {
+    if (!iso) return "—";
+    const d = new Date(iso + "T00:00:00Z");
+    return d.toLocaleDateString("en-US", { month: "short", day: "numeric", timeZone: "UTC" });
+  }
+  function escapeHtml(s) { const d = document.createElement("div"); d.textContent = s; return d.innerHTML; }
+  function num(v) { return (v === null || v === undefined) ? "—" : v; }
+  function shortSprint(name) { return String(name).replace(/^ADMBM-\s*/, "").replace(/^2026\s*/, ""); }
+
+  const TYPE_ABBR = {
+    "Story": "S", "Maintenance": "M", "Bug": "BUG", "Defect": "DEF", "Research": "R",
+    "Consultation": "C", "Standalone Test": "ST", "Sub-task": "T", "Task": "T", "Test": "TST", "Design": "DSN"
+  };
+  const CAT_COLOR = { "done": "var(--status-done)", "indeterminate": "var(--status-inprogress)", "new": "var(--status-backlog)" };
+  function issueColor(it) {
+    if (it.status === "Deployed") return "var(--status-deployed)";
+    return CAT_COLOR[it.cat] || "var(--muted)";
+  }
+  function issueSort(a, b) {
+    const ka = a.sub && a.of ? a.of : a.key;
+    const kb = b.sub && b.of ? b.of : b.key;
+    const c = ka.localeCompare(kb, undefined, { numeric: true });
+    if (c) return c;
+    return ((a.sub ? 1 : 0) - (b.sub ? 1 : 0)) || a.key.localeCompare(b.key, undefined, { numeric: true });
+  }
+  function deltaClass(e) {
+    if (e.plan == null || e.spent == null || e.spent === 0) return "none";
+    if (e.spent <= e.plan) return "ok";
+    if (e.spent <= e.plan + 0.5) return "warn";
+    return "over";
+  }
+
+  // ---- DOM refs ----
+  const boardWrap = document.getElementById("boardWrap");
+  const board = document.getElementById("board");
+  const legend = document.getElementById("legend");
+  const summaryBody = document.getElementById("summaryBody");
+
+  function persist(epic) {
+    overrides[epic.id] = { date: epic.date, comment: epic.comment, relSprint: epic.relSprint };
+    saveOverrides(overrides);
+  }
+
+  // ---- card pieces ----
+  function sprintSelect(epic) {
+    const cur = relSprintOf(epic);
+    const opts = [`<option value=""${cur ? "" : " selected"}>— TBD —</option>`].concat(
+      SPRINTS.map(s => `<option value="${s.i}"${cur && cur.i === s.i ? " selected" : ""}>${s.code} · ${fmtDate(s.end)}${s.real ? "" : " ⌁"}</option>`)
+    ).join("");
+    return `<select class="rel-sprint">${opts}</select>`;
+  }
+  function attachSprintSelect(container, epic) {
+    const sel = container.querySelector(".rel-sprint");
+    if (!sel) return;
+    sel.addEventListener("change", () => {
+      const s = sel.value === "" ? null : sprintByIndex(parseInt(sel.value, 10));
+      epic.relSprint = s ? s.name : null;
+      if (s) { epic.date = s.end; epic.relSrc = "manual"; epic.relConflict = null; }
+      persist(epic);
+      renderAll();
+    });
+  }
+  function buildEditForm(epic) {
+    const form = document.createElement("div");
+    form.className = "edit-form";
+    form.innerHTML = `
+      <label>Comment
+        <textarea class="f-comment" rows="2" placeholder="Optional note...">${epic.comment ? escapeHtml(epic.comment) : ""}</textarea>
+      </label>
+      <div class="edit-actions">
+        <button type="button" class="save">Save</button>
+        <button type="button" class="cancel">Cancel</button>
+      </div>`;
+    form.querySelector(".save").addEventListener("click", () => {
+      epic.comment = form.querySelector(".f-comment").value.trim() || null;
+      persist(epic); renderAll();
+    });
+    form.querySelector(".cancel").addEventListener("click", () => renderAll());
+    return form;
+  }
+
+  function itvBlock(epic) {
+    if (!epic.itv) return `<div class="itv"><span class="no-itv">ITV ინიციატივა მიბმული არ არის</span></div>`;
+    const cls = deltaClass(epic);
+    const sprintTxt = (epic.sprints && epic.sprints.length)
+      ? `<div class="sprint-list">${epic.sprints.map(shortSprint).map(escapeHtml).join(" · ")}</div>`
+      : `<div class="sprint-list">სპრინტში ჯერ არ არის შესული</div>`;
+    return `<div class="itv">
+      <div class="itv-head">ITV · <a href="${JIRA_BASE + epic.itv}" target="_blank" rel="noopener noreferrer">${epic.itv}</a></div>
+      <div class="metrics">
+        <div class="metric"><span class="m-lbl">Focus</span><span class="m-val">${epic.focus == null ? "—" : epic.focus + "%"}</span></div>
+        <div class="metric"><span class="m-lbl">Plan</span><span class="m-val">${num(epic.plan)}</span></div>
+        <div class="metric actual ${cls}"><span class="m-lbl">დახარჯ.</span><span class="m-val">${num(epic.spent)}</span></div>
+      </div>
+      ${sprintTxt}
+    </div>`;
+  }
+
+  function issuesBlock(epic) {
+    if (!epic.key) return "";
+    const list = epic.issues || [];
+    if (!list.length) {
+      return `<details class="issues"><summary>Issues (0)</summary>
+        <div class="empty">${epic.issuesLoaded ? "მიბმული სთორი/თასქი/ბაგი არ არის" : "ჩამონათვალი ჯირადან იტვირთება…"}</div></details>`;
+    }
+    const counts = {};
+    list.forEach(i => { const a = TYPE_ABBR[i.type] || i.type; counts[a] = (counts[a] || 0) + 1; });
+    const chips = Object.keys(counts).sort().map(a =>
+      `<span class="chip${(a === "BUG" || a === "DEF") ? " bug" : ""}">${a} ${counts[a]}</span>`).join("");
+    const rows = list.map(i => {
+      const col = issueColor(i);
+      return `<li${i.sub ? ' class="i-sub"' : ""}>
+        <span class="i-head">
+          <span class="i-dot" style="background:${col}"></span>
+          <a href="${JIRA_BASE + i.key}" target="_blank" rel="noopener noreferrer">${i.key}</a>
+          <span class="i-type">${TYPE_ABBR[i.type] || escapeHtml(i.type || "")}</span>
+          <span class="i-status" style="color:${col};background:color-mix(in srgb, ${col} 16%, transparent)">${escapeHtml(i.status || "—")}</span>
+          ${i.points != null ? `<span class="i-pts">${i.points} sp</span>` : ""}
+        </span>
+        <span class="i-sum">${escapeHtml(i.summary || "")}</span>
+      </li>`;
+    }).join("");
+    return `<details class="issues">
+      <summary>Issues (${list.length})<span class="type-chips">${chips}</span></summary>
+      <ul class="issue-list">${rows}</ul>
+    </details>`;
+  }
+
+  function buildCard(epic) {
+    const meta = STATUS_META[epic.status] || { color: "var(--muted)", label: epic.status };
+    const card = document.createElement("div");
+    card.className = "card";
+    card.dataset.status = epic.status;
+
+    const jiraLink = epic.key
+      ? `<a class="icon-btn" href="${JIRA_BASE + epic.key}" target="_blank" rel="noopener noreferrer" title="Open in Jira">↗</a>` : "";
+    const editBtn = mode === "edit" ? `<button type="button" class="icon-btn edit-toggle" title="Edit comment">✎</button>` : "";
+
+    const srcMark = epic.relSrc === "jira"
+      ? `<span class="rel-src" title="Jira-ს Release Sprint ველიდან">J</span>`
+      : (epic.relSrc === "duedate" ? `<span class="rel-src alt" title="Due date-იდან გამოთვლილი — Release Sprint ცარიელია">D</span>`
+      : (epic.relSrc === "manual" ? `<span class="rel-src alt" title="ხელით შეცვლილი ამ ბრაუზერში">M</span>` : ""));
+    const warnMark = epic.relConflict ? `<span class="rel-warn" title="${escapeHtml(epic.relConflict)}">⚠</span>` : "";
+    const rs = relSprintOf(epic);
+    const relField = mode === "edit"
+      ? sprintSelect(epic)
+      : `<span class="static-date">${rs ? fmtDate(rs.end) : (epic.date ? fmtDate(epic.date) : "TBD")}</span>`;
+
+    const body = document.createElement("div");
+    body.className = "card-body";
+    body.innerHTML = `
+      <div class="top-row">
+        <span class="key-label">${epic.key || "—"}</span>
+        <span class="st" style="color:${meta.color};background:color-mix(in srgb, ${meta.color} 16%, transparent)">${meta.label}</span>
+        ${jiraLink}${editBtn}
+      </div>
+      <h4>${escapeHtml(epic.title)}</h4>
+      <div class="rel-row">Release ${relField}${srcMark}${warnMark}</div>
+      ${itvBlock(epic)}
+      ${issuesBlock(epic)}
+      ${epic.comment ? `<div class="comment">${escapeHtml(epic.comment)}</div>` : ""}`;
+    card.appendChild(body);
+
+    if (mode === "edit") {
+      attachSprintSelect(body, epic);
+      const form = buildEditForm(epic);
+      card.appendChild(form);
+      body.querySelector(".edit-toggle").addEventListener("click", () => {
+        card.classList.add("editing"); form.classList.add("open");
+      });
+    }
+    return card;
+  }
+
+  // ---- board ----
+  function renderBoard(visible) {
+    board.innerHTML = "";
+
+    const bySprint = {};
+    const tbd = [];
+    visible.forEach(e => {
+      const s = relSprintOf(e);
+      if (!s) { tbd.push(e); return; }
+      (bySprint[s.i] = bySprint[s.i] || []).push(e);
+    });
+
+    // which sprint columns to show: any with cards, plus current and next, plus all when toggled
+    const keep = new Set();
+    SPRINTS.forEach(s => {
+      if (showEmpty) { keep.add(s.i); return; }
+      if ((bySprint[s.i] || []).length) keep.add(s.i);
+      if (CURRENT && (s.i === CURRENT.i || s.i === CURRENT.i + 1)) keep.add(s.i);
+    });
+
+    let band = null, bandQ = null;
+    SPRINTS.forEach(s => {
+      if (!keep.has(s.i)) return;
+      if (s.q !== bandQ) {
+        bandQ = s.q;
+        band = document.createElement("div");
+        band.className = "qband";
+        band.innerHTML = `<div class="qlabel">${s.q} 2026</div><div class="qcols"></div>`;
+        board.appendChild(band);
+      }
+      const cols = band.querySelector(".qcols");
+      const list = bySprint[s.i] || [];
+      const isNow = CURRENT && s.i === CURRENT.i;
+
+      const col = document.createElement("div");
+      col.className = "col" + (isNow ? " now" : "");
+      col.dataset.sprint = s.code;
+      col.innerHTML = `
+        <div class="col-head">
+          <div class="ch-top">
+            <span class="code">${s.code}</span>
+            ${isNow ? `<span class="now-pill">მიმდინარე</span>` : ""}
+            ${s.real ? "" : `<span class="proj" title="სპრინტი ჯირაში ჯერ არ შექმნილა — პროგნოზი">⌁</span>`}
+            <span class="n">${list.length}</span>
+          </div>
+          <div class="range">${fmtDate(s.start)} – ${fmtDate(s.end)}</div>
+        </div>
+        <div class="col-body"></div>`;
+      const bodyEl = col.querySelector(".col-body");
+      if (!list.length) {
+        bodyEl.innerHTML = `<div class="col-empty">ცარიელი</div>`;
+      } else {
+        list.sort((a, b) => (a.key || "zz").localeCompare(b.key || "zz", undefined, { numeric: true }))
+            .forEach(e => bodyEl.appendChild(buildCard(e)));
+      }
+      cols.appendChild(col);
+    });
+
+    // TBD column always last, in its own band
+    const tbdBand = document.createElement("div");
+    tbdBand.className = "qband";
+    tbdBand.innerHTML = `<div class="qlabel">Release TBD</div><div class="qcols"></div>`;
+    const col = document.createElement("div");
+    col.className = "col tbd";
+    col.innerHTML = `
+      <div class="col-head">
+        <div class="ch-top"><span class="code">TBD</span><span class="n">${tbd.length}</span></div>
+        <div class="range">release სპრინტი მითითებული არ არის</div>
+      </div>
+      <div class="col-body"></div>`;
+    const tb = col.querySelector(".col-body");
+    if (!tbd.length) tb.innerHTML = `<div class="col-empty">ცარიელი</div>`;
+    else tbd.forEach(e => tb.appendChild(buildCard(e)));
+    tbdBand.querySelector(".qcols").appendChild(col);
+    board.appendChild(tbdBand);
+  }
+
+  // ---- next sprint table ----
+  function renderNextSprint() {
+    const nameEl = document.getElementById("nextSprintName");
+    const body = document.getElementById("nextSprintBody");
+    if (!nameEl || !body) return;
+    const range = (NEXT.start && NEXT.end) ? ` · ${fmtDate(NEXT.start)} – ${fmtDate(NEXT.end)}` : "";
+    nameEl.textContent = (NEXT.name ? shortSprint(NEXT.name) : "—") + range;
+    body.innerHTML = "";
+
+    const list = NEXT.issues || [];
+    if (!list.length) {
+      const tr = document.createElement("tr");
+      tr.innerHTML = `<td colspan="6" style="color:var(--muted);font-style:italic">სპრინტში ჯერ არაფერია დაგეგმილი</td>`;
+      body.appendChild(tr);
+      return;
+    }
+    list.forEach(i => {
+      const col = issueColor(i);
+      const tr = document.createElement("tr");
+      tr.innerHTML = `
+        <td><a href="${JIRA_BASE + i.key}" target="_blank" rel="noopener noreferrer">${i.key}</a>
+            <div style="color:var(--muted);font-size:11.5px">${escapeHtml(i.summary || "")}</div></td>
+        <td>${escapeHtml(i.type || "—")}</td>
+        <td><span class="pill" style="color:${col};background:color-mix(in srgb, ${col} 16%, transparent)">${escapeHtml(i.status || "—")}</span></td>
+        <td class="num">${i.points == null ? "—" : i.points}</td>
+        <td>${i.epic ? `<a href="${JIRA_BASE + i.epic}" target="_blank" rel="noopener noreferrer">${i.epic}</a>` : "—"}</td>
+        <td style="color:var(--muted)">${escapeHtml(i.assignee || "—")}</td>`;
+      body.appendChild(tr);
+    });
+    const pts = list.reduce((s, i) => s + (i.points || 0), 0);
+    const counts = {};
+    list.forEach(i => { counts[i.type] = (counts[i.type] || 0) + 1; });
+    const breakdown = Object.keys(counts).sort().map(t => `${counts[t]} ${t}`).join(" · ");
+    const tot = document.createElement("tr");
+    tot.innerHTML = `<td colspan="6" style="font-weight:700">სულ: ${list.length} issue (${escapeHtml(breakdown)}) · ${pts} story point</td>`;
+    body.appendChild(tot);
+  }
+
+  // ---- summary table ----
+  function summaryChips(e) {
+    const list = e.issues || [];
+    if (!list.length) return `<span style="color:var(--muted)">—</span>`;
+    const counts = {};
+    list.forEach(i => { const a = TYPE_ABBR[i.type] || i.type; counts[a] = (counts[a] || 0) + 1; });
+    return `<span class="type-chips" style="margin:0">` + Object.keys(counts).sort().map(a =>
+      `<span class="chip${(a === "BUG" || a === "DEF") ? " bug" : ""}">${a} ${counts[a]}</span>`).join("") + `</span>`;
+  }
+  function renderSummary() {
+    summaryBody.innerHTML = "";
+    EPICS.forEach(e => {
+      const cls = deltaClass(e);
+      const delta = (e.plan != null && e.spent != null && e.spent > 0)
+        ? (e.spent - e.plan > 0 ? "+" : "") + (Math.round((e.spent - e.plan) * 10) / 10) : "—";
+      const rs = relSprintOf(e);
+      const tr = document.createElement("tr");
+      tr.innerHTML = `
+        <td>${e.key ? `<a href="${JIRA_BASE + e.key}" target="_blank" rel="noopener noreferrer">${e.key}</a>` : "—"}
+            <div style="color:var(--muted);font-size:11.5px">${escapeHtml(e.title)}</div></td>
+        <td>${e.itv ? `<a href="${JIRA_BASE + e.itv}" target="_blank" rel="noopener noreferrer">${e.itv}</a>` : "—"}</td>
+        <td class="num">${rs
+            ? `${rs.code} <span style="font-weight:400;color:var(--muted)">· ${fmtDate(rs.end)}${rs.real ? "" : " ⌁"}</span>`
+              + (e.relSrc === "jira" ? ` <span class="rel-src" title="Jira-ს Release Sprint ველიდან">J</span>` : "")
+              + (e.relSrc === "duedate" ? ` <span class="rel-src alt" title="Due date-იდან გამოთვლილი">D</span>` : "")
+              + (e.relSrc === "manual" ? ` <span class="rel-src alt" title="ხელით შეცვლილი">M</span>` : "")
+              + (e.relConflict ? ` <span class="rel-warn" title="${escapeHtml(e.relConflict)}">⚠</span>` : "")
+            : "—"}</td>
+        <td class="num">${e.focus == null ? "—" : e.focus + "%"}</td>
+        <td class="num">${num(e.plan)}</td>
+        <td class="num">${num(e.spent)}</td>
+        <td style="color:var(--muted);font-size:11.5px">${(e.sprints || []).map(shortSprint).map(escapeHtml).join(" · ") || "—"}</td>
+        <td>${summaryChips(e)}</td>
+        <td class="num"><span class="pill ${cls}">${delta}</span></td>`;
+      summaryBody.appendChild(tr);
+    });
+  }
+
+  function renderAll() {
+    const visible = EPICS.filter(e => activeStatuses.has(e.status));
+    renderBoard(visible);
+    renderNextSprint();
+    renderSummary();
+    updateLegendCounts();
+  }
+
+  // ---- legend ----
+  const legendCounts = {};
+  Object.keys(STATUS_META).forEach(status => {
+    const meta = STATUS_META[status];
+    const btn = document.createElement("button");
+    btn.innerHTML = `<span class="swatch" style="background:${meta.color}"></span>${meta.label} <span class="count">0</span>`;
+    legendCounts[status] = btn.querySelector(".count");
+    btn.addEventListener("click", () => {
+      if (activeStatuses.has(status)) { activeStatuses.delete(status); btn.classList.add("off"); }
+      else { activeStatuses.add(status); btn.classList.remove("off"); }
+      renderAll();
+    });
+    legend.appendChild(btn);
+  });
+  function updateLegendCounts() {
+    Object.keys(legendCounts).forEach(status => {
+      const el = legendCounts[status];
+      if (el) el.textContent = EPICS.filter(e => e.status === status).length;
+    });
+  }
+
+  // ---- header ribbon ----
+  (function renderHeaderRibbon() {
+    const ns = "http://www.w3.org/2000/svg";
+    const ribbon = document.getElementById("headerRibbon");
+    const w = 1000, h = 200;
+    ribbon.setAttribute("viewBox", `0 0 ${w} ${h}`);
+    function loopPath(seed) {
+      const pts = [], steps = 7;
+      for (let i = 0; i <= steps; i++) {
+        const t = i / steps, x = t * w;
+        const y = h * .5 + Math.sin(t * Math.PI * 2.4 + seed) * (h * .3) + Math.sin(t * Math.PI * 5 + seed * 1.7) * (h * .1);
+        pts.push({ x, y });
+      }
+      let d = `M ${pts[0].x} ${pts[0].y} `;
+      for (let i = 0; i < pts.length - 1; i++) {
+        const p0 = pts[i], p1 = pts[i + 1];
+        d += `Q ${p0.x} ${p0.y} ${(p0.x + p1.x) / 2} ${(p0.y + p1.y) / 2} `;
+      }
+      return d;
+    }
+    [0.4, 2.1, 4.0].forEach((seed, i) => {
+      const p = document.createElementNS(ns, "path");
+      p.setAttribute("d", loopPath(seed));
+      p.setAttribute("fill", "none");
+      p.setAttribute("stroke", "var(--brand-cream)");
+      p.setAttribute("stroke-width", String(2.4 - i * .4));
+      p.setAttribute("stroke-linecap", "round");
+      p.setAttribute("opacity", String(.5 - i * .12));
+      ribbon.appendChild(p);
+    });
+  })();
+
+  // ---- mode + toggles ----
+  const modeToggle = document.getElementById("modeToggle");
+  const modeHint = document.getElementById("modeHint");
+  function applyModeUI() {
+    document.body.classList.toggle("mode-edit", mode === "edit");
+    modeToggle.textContent = mode === "edit" ? "Switch to view mode" : "Switch to edit mode";
+    modeHint.textContent = mode === "edit"
+      ? "Edit mode: ბარათზე release სპრინტი აირჩიე ან ✎-ით კომენტარი დაამატე. ინახება მხოლოდ ამ ბრაუზერში."
+      : "ეპიკები release სპრინტების მიხედვით — ITV focus, გეგმიური და რეალურად დახარჯული სპრინტები.";
+  }
+  modeToggle.addEventListener("click", () => {
+    mode = mode === "edit" ? "view" : "edit";
+    try { localStorage.setItem(MODE_KEY, mode); } catch (err) {}
+    applyModeUI(); renderAll();
+  });
+
+  const emptyToggle = document.getElementById("emptyToggle");
+  function applyEmptyUI() { emptyToggle.classList.toggle("on", showEmpty); }
+  emptyToggle.addEventListener("click", () => {
+    showEmpty = !showEmpty;
+    try { localStorage.setItem(EMPTY_KEY, showEmpty ? "1" : "0"); } catch (err) {}
+    applyEmptyUI(); renderAll();
+  });
+
+  applyModeUI();
+  applyEmptyUI();
+  renderAll();
+
+  try {
+    localStorage.setItem(STORAGE_KEY + "-probe", "1");
+    localStorage.removeItem(STORAGE_KEY + "-probe");
+  } catch (err) { storageOK = false; }
+  updateStorageNotice();
+
+  // scroll the current sprint into view
+  requestAnimationFrame(() => {
+    const nowCol = board.querySelector(".col.now");
+    if (nowCol) boardWrap.scrollLeft = Math.max(0, nowCol.offsetLeft - 24);
+  });
+
+  // ---- export / reset ----
+  const modalBackdrop = document.getElementById("modalBackdrop");
+  const modalTextarea = document.getElementById("modalTextarea");
+  document.getElementById("exportBtn").addEventListener("click", () => {
+    const data = EPICS.map(e => ({
+      key: e.key, title: e.title, status: e.status, date: e.date, relSprint: e.relSprint,
+      relSrc: e.relSrc, comment: e.comment, itv: e.itv, focus: e.focus, plan: e.plan,
+      spent: e.spent, sprints: e.sprints
+    }));
+    modalTextarea.value = JSON.stringify({ epics: data, nextSprint: NEXT }, null, 2);
+    modalBackdrop.classList.add("open");
+    modalTextarea.focus(); modalTextarea.select();
+  });
+  document.getElementById("modalCopy").addEventListener("click", () => {
+    modalTextarea.select();
+    if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(modalTextarea.value).catch(() => {});
+    else { try { document.execCommand("copy"); } catch (err) {} }
+  });
+  document.getElementById("modalClose").addEventListener("click", () => modalBackdrop.classList.remove("open"));
+  modalBackdrop.addEventListener("click", ev => { if (ev.target === modalBackdrop) modalBackdrop.classList.remove("open"); });
+  document.getElementById("resetBtn").addEventListener("click", () => {
+    try { localStorage.removeItem(STORAGE_KEY); } catch (err) {}
+    location.reload();
+  });
+
+  /* =====================================================================
+     LIVE JIRA SYNC (Cowork artifact only)
+     ===================================================================== */
+  const syncState = document.getElementById("syncState");
+  const syncBtn = document.getElementById("syncBtn");
+  const bridge = (typeof window !== "undefined" && window.cowork && window.cowork.callMcpTool) ? window.cowork : null;
+  const JQL_TOOL = "mcp__50ca0ba9-6021-4ecf-9113-459231776e99__searchJiraIssuesUsingJql";
+
+  function unwrap(r) {
+    if (!r) return null;
+    if (r.isError) throw new Error(typeof r.content?.[0]?.text === "string" ? r.content[0].text : "MCP error");
+    if (r.structuredContent) return r.structuredContent;
+    try { return JSON.parse(r.content[0].text); } catch (err) { throw new Error("unparseable MCP response"); }
+  }
+  async function jql(query, fields, maxResults) {
+    const nodes = [];
+    let token = null, guard = 0;
+    do {
+      const args = { cloudId: CLOUD_ID, jql: query, fields: fields, maxResults: maxResults || 100 };
+      if (token) args.nextPageToken = token;
+      const data = unwrap(await bridge.callMcpTool(JQL_TOOL, args));
+      const issues = data?.issues || {};
+      (issues.nodes || []).forEach(n => nodes.push(n));
+      token = issues.pageInfo && issues.pageInfo.hasNextPage ? issues.pageInfo.endCursor : null;
+      guard++;
+    } while (token && guard < 10);
+    return nodes;
+  }
+  /* The MCP caps a single response at ~5 issues and reports `remainingCount` while still saying
+     hasNextPage:false — so a plain `key in (...)` query silently loses rows. Every key-list query
+     therefore goes out in small chunks and the results are concatenated. */
+  async function jqlChunked(keys, buildJql, fields, chunkSize) {
+    const out = [];
+    const size = chunkSize || 4;
+    for (let i = 0; i < keys.length; i += size) {
+      const part = keys.slice(i, i + size);
+      const nodes = await jql(buildJql(part.join(", ")), fields, 100);
+      nodes.forEach(n => out.push(n));
+    }
+    return out;
+  }
+  function optVal(f) {
+    if (f == null) return null;
+    if (typeof f === "object") return f.value != null ? parseFloat(f.value) : null;
+    return parseFloat(f);
+  }
+
+  async function sync() {
+    if (!bridge) { syncState.textContent = "Jira sync მიუწვდომელია (baked snapshot)"; syncBtn.disabled = true; return; }
+    syncState.classList.remove("err");
+    syncState.textContent = "სინქრონიზაცია…";
+    syncBtn.disabled = true;
+    try {
+      const keys = EPICS.filter(e => e.key).map(e => e.key);
+
+      // 1) epics: status, due date, linked ITV, Release Sprint + Quarter
+      const epicNodes = await jqlChunked(keys, list => `key in (${list})`,
+        ["status", "issuelinks", "duedate", F_REL_SPRINT, F_QUARTER], 4);
+      const itvKeys = new Set();
+      epicNodes.forEach(n => {
+        const e = EPICS.find(x => x.key === n.key);
+        if (!e) return;
+        const st = n.fields?.status?.name;
+        if (st && STATUS_META[st]) e.status = st;
+        const due = n.fields?.duedate;
+        if (due) e.date = due;
+        const relOpt = n.fields?.[F_REL_SPRINT]?.value || null;
+        const qOpt = n.fields?.[F_QUARTER]?.value || null;
+        const relNum = relOpt ? parseInt(String(relOpt).replace(/\D+/g, ""), 10) : null;
+        const qShort = qOpt ? (/(Q\d)/.exec(qOpt) || [])[1] : null;
+        e.jiraRelSprint = (relNum && qShort) ? (sprintByCode(qShort + " S" + relNum) || null) : null;
+        const link = (n.fields?.issuelinks || []).find(l => (l.type?.name || "").indexOf("ITV") !== -1);
+        const other = link ? (link.inwardIssue || link.outwardIssue) : null;
+        if (other?.key) { e.itv = other.key; itvKeys.add(other.key); }
+      });
+
+      // 2) ITV: Actual Focus % + Initial Duration
+      if (itvKeys.size) {
+        const itvNodes = await jqlChunked([...itvKeys], list => `key in (${list})`,
+          [F_ACTUAL_FOCUS, F_INIT_DURATION], 5);
+        itvNodes.forEach(n => {
+          EPICS.filter(e => e.itv === n.key).forEach(e => {
+            e.focus = optVal(n.fields?.[F_ACTUAL_FOCUS]);
+            e.plan = optVal(n.fields?.[F_INIT_DURATION]);
+          });
+        });
+      }
+
+      // 3) child issues → sprints + issue list
+      const storyNodes = await jqlChunked(keys, list => `parent in (${list})`,
+        ["parent", "summary", "status", "issuetype", F_SPRINT, F_POINTS], 2);
+      const bucket = {}, issueBucket = {}, ownerOf = {};
+      keys.forEach(k => { bucket[k] = new Map(); issueBucket[k] = []; });
+      storyNodes.forEach(n => {
+        const pk = n.fields?.parent?.key;
+        if (!pk || !bucket[pk]) return;
+        ownerOf[n.key] = pk;
+        (n.fields?.[F_SPRINT] || []).forEach(s => { if (s && s.name) bucket[pk].set(s.id ?? s.name, s); });
+        issueBucket[pk].push({
+          key: n.key, summary: n.fields?.summary || "",
+          type: n.fields?.issuetype?.name || "", status: n.fields?.status?.name || "",
+          cat: n.fields?.status?.statusCategory?.key || "",
+          points: n.fields?.[F_POINTS] ?? null, of: null, sub: false
+        });
+      });
+
+      // 4) sub-tasks / Defects under those stories
+      const parentKeys = Object.keys(ownerOf);
+      if (parentKeys.length) {
+        const subNodes = await jqlChunked(parentKeys, list => `parent in (${list})`,
+          ["parent", "summary", "status", "issuetype"], 4);
+        subNodes.forEach(n => {
+          const parentKey = n.fields?.parent?.key;
+          const owner = ownerOf[parentKey];
+          if (!owner) return;
+          issueBucket[owner].push({
+            key: n.key, summary: n.fields?.summary || "",
+            type: n.fields?.issuetype?.name || "", status: n.fields?.status?.name || "",
+            cat: n.fields?.status?.statusCategory?.key || "",
+            points: null, of: parentKey, sub: true
+          });
+        });
+      }
+
+      EPICS.forEach(e => {
+        if (!e.key || !bucket[e.key]) return;
+        const sprints = [...bucket[e.key].values()].sort((a, b) =>
+          String(a.startDate || "").localeCompare(String(b.startDate || "")) || String(a.name).localeCompare(String(b.name)));
+        e.sprints = sprints.map(s => s.name);
+        e.spent = sprints.length;
+        e.issues = issueBucket[e.key].sort(issueSort);
+        e.issuesLoaded = true;
+
+        // release sprint: manual override wins, then Jira's field, then Due date, then stories
+        const ov = overrides[e.id] && overrides[e.id].relSprint;
+        if (ov) { e.relSprint = ov; e.relSrc = "manual"; e.relConflict = null; return; }
+
+        const fromDate = e.date ? sprintForDate(e.date) : null;
+        const idx = e.sprints.map(sprintByName).filter(Boolean).map(s => s.i);
+        const fromStories = idx.length ? sprintByIndex(Math.max.apply(null, idx)) : null;
+        const pick = e.jiraRelSprint || fromDate || fromStories;
+        e.relSprint = pick ? pick.name : null;
+        e.relSrc = e.jiraRelSprint ? "jira" : (fromDate ? "duedate" : (fromStories ? "stories" : null));
+
+        e.relConflict = null;
+        if (e.jiraRelSprint) {
+          const clash = [];
+          if (fromStories && fromStories.i > e.jiraRelSprint.i) clash.push("სთორები უკვე " + fromStories.code + "-შია");
+          if (fromDate && fromDate.i !== e.jiraRelSprint.i) clash.push("Due date " + fmtDate(e.date) + " → " + fromDate.code);
+          if (clash.length) e.relConflict = "Release Sprint = " + e.jiraRelSprint.code + ", თუმცა " + clash.join(" · ");
+        }
+      });
+
+      // 5) next sprint = future sprint with the earliest start date
+      const futureNodes = await jql("project = ADMBM AND sprint in futureSprints() ORDER BY key",
+        ["summary", "status", "issuetype", "parent", F_SPRINT, F_POINTS, "assignee"], 100);
+      let target = null;
+      futureNodes.forEach(n => (n.fields?.[F_SPRINT] || []).forEach(s => {
+        if (!s || s.state !== "future") return;
+        if (!target || String(s.startDate || "") < String(target.startDate || "")) target = s;
+      }));
+      if (target) {
+        NEXT.name = target.name;
+        NEXT.start = String(target.startDate || "").slice(0, 10);
+        NEXT.end = String(target.endDate || "").slice(0, 10);
+        const typeRank = { "Story": 0, "Maintenance": 1 };
+        NEXT.issues = futureNodes
+          .filter(n => (n.fields?.[F_SPRINT] || []).some(s => s && s.id === target.id))
+          .map(n => ({
+            key: n.key, summary: n.fields?.summary || "",
+            type: n.fields?.issuetype?.name || "", status: n.fields?.status?.name || "",
+            cat: n.fields?.status?.statusCategory?.key || "",
+            points: n.fields?.[F_POINTS] ?? null,
+            epic: n.fields?.parent?.key || null,
+            assignee: n.fields?.assignee?.displayName || null
+          }))
+          .sort((a, b) => (typeRank[a.type] ?? 2) - (typeRank[b.type] ?? 2)
+            || a.key.localeCompare(b.key, undefined, { numeric: true }));
+      }
+
+      renderAll();
+      requestAnimationFrame(() => {
+        const nowCol = board.querySelector(".col.now");
+        if (nowCol) boardWrap.scrollLeft = Math.max(0, nowCol.offsetLeft - 24);
+      });
+      syncState.textContent = "Jira-სთან სინქრონიზებულია · " + new Date().toLocaleString("ka-GE");
+    } catch (err) {
+      const msg = (err && err.message) ? String(err.message) : String(err);
+      if (/not currently shown/i.test(msg)) {
+        syncState.textContent = "სინქრონიზაცია შეწყდა (ფანჯარა დაიხურა) — გახსნაზე თავიდან შესრულდება";
+        return;
+      }
+      console.error("sync failed", err);
+      syncState.classList.add("err");
+      syncState.textContent = "სინქრონიზაცია ვერ შესრულდა: " + msg;
+    } finally {
+      syncBtn.disabled = false;
+    }
+  }
+  syncBtn.addEventListener("click", sync);
+  sync();
+})();
+</script>
+</body>
+</html>
